@@ -4,11 +4,12 @@ import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { analysisSchema } from './coach';
 import { interviewModeSchema, generatedQuestionsSchema, gapQuestionSources, validateInterviewQuestions, answerSchema } from './interviews';
 import { readStarFeedback, validateStarFeedback, starFeedbackJsonSchema } from './star-feedback';
+import { answerInputSchema, answerMetadata } from './voice-answer';
 const modeInput = z.object({sessionId:z.string().uuid(),mode:interviewModeSchema});
 export const openInterview = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(modeInput).handler(async ({data,context}) => {
  const {supabase} = context;
  const read = async () => {
-  const result = await supabase.from('interview_answers').select('id,question,answer,question_index,source_requirement,resume_evidence,answered_at,star_scores').eq('session_id',data.sessionId).eq('mode',data.mode).order('question_index').limit(5);
+  const result = await supabase.from('interview_answers').select('id,question,answer,question_index,source_requirement,resume_evidence,answered_at,star_scores,input_type,transcript').eq('session_id',data.sessionId).eq('mode',data.mode).order('question_index').limit(5);
   if(result.error)throw new Error('Your interview could not be loaded. Please retry.');
   return result.data;
  };
@@ -48,13 +49,13 @@ export const openInterview = createServerFn({method:'POST'}).middleware([require
   throw error;
  }
 });
-export const saveInterviewAnswer = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(modeInput.extend({questionId:z.string().uuid(),answer:answerSchema})).handler(async ({data,context})=>{
+export const saveInterviewAnswer = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(modeInput.extend({questionId:z.string().uuid(),answer:answerSchema}).and(answerInputSchema)).handler(async ({data,context})=>{
  const {supabase} = context;
  const current = await supabase.from('interview_answers').select('id,answered_at').eq('session_id',data.sessionId).eq('mode',data.mode).order('question_index').limit(5);
  if(current.error)throw new Error('Your answer could not be saved. Please retry.');
  const next = current.data.find(q=>q.answered_at===null);
  if(next?.id!==data.questionId)throw new Error('Your interview has changed. Reopen this tab to continue.');
- const result = await supabase.from('interview_answers').update({answer:data.answer,input_type:'chat',transcript:'',star_scores:{},answered_at:new Date().toISOString()}).eq('id',data.questionId).eq('session_id',data.sessionId).eq('mode',data.mode).is('answered_at',null).select('id,answered_at').single();
+ const result = await supabase.from('interview_answers').update({answer:data.answer,...answerMetadata(data),star_scores:{},answered_at:new Date().toISOString()}).eq('id',data.questionId).eq('session_id',data.sessionId).eq('mode',data.mode).is('answered_at',null).select('id,answered_at').single();
  if(result.error)throw new Error('Your answer could not be saved. Please retry.');
  return {success:true, answered_at:result.data.answered_at};
 });
