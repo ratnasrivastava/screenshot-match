@@ -14,7 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedNewSessionRouteImport } from './routes/_authenticated/new-session'
 import { Route as AuthenticatedSessionsRouteImport } from './routes/_authenticated/sessions'
-import { Route as AuthenticatedSessionsIdRouteImport } from './routes/_authenticated/sessions.$id'
+import { Route as AuthenticatedSessionsIdRouteImport } from './routes/_authenticated/sessions_.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -41,23 +41,23 @@ const AuthenticatedSessionsRoute = AuthenticatedSessionsRouteImport.update({
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedSessionsIdRoute = AuthenticatedSessionsIdRouteImport.update({
-  id: '/$id',
-  path: '/$id',
-  getParentRoute: () => AuthenticatedSessionsRoute,
+  id: '/sessions_/$id',
+  path: '/sessions/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/new-session': typeof AuthenticatedNewSessionRoute
-  '/sessions': typeof AuthenticatedSessionsRouteWithChildren
+  '/sessions': typeof AuthenticatedSessionsRoute
   '/sessions/$id': typeof AuthenticatedSessionsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/new-session': typeof AuthenticatedNewSessionRoute
-  '/sessions': typeof AuthenticatedSessionsRouteWithChildren
+  '/sessions': typeof AuthenticatedSessionsRoute
   '/sessions/$id': typeof AuthenticatedSessionsIdRoute
 }
 export interface FileRoutesById {
@@ -66,8 +66,8 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/new-session': typeof AuthenticatedNewSessionRoute
-  '/_authenticated/sessions': typeof AuthenticatedSessionsRouteWithChildren
-  '/_authenticated/sessions/$id': typeof AuthenticatedSessionsIdRoute
+  '/_authenticated/sessions': typeof AuthenticatedSessionsRoute
+  '/_authenticated/sessions_/$id': typeof AuthenticatedSessionsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,7 +81,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/_authenticated/new-session'
     | '/_authenticated/sessions'
-    | '/_authenticated/sessions/$id'
+    | '/_authenticated/sessions_/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -127,37 +127,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSessionsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/sessions/$id': {
-      id: '/_authenticated/sessions/$id'
-      path: '/$id'
+    '/_authenticated/sessions_/$id': {
+      id: '/_authenticated/sessions_/$id'
+      path: '/sessions/$id'
       fullPath: '/sessions/$id'
       preLoaderRoute: typeof AuthenticatedSessionsIdRouteImport
-      parentRoute: typeof AuthenticatedSessionsRoute
+      parentRoute: typeof AuthenticatedRouteRoute
     }
   }
 }
 
-interface AuthenticatedSessionsRouteChildren {
-  AuthenticatedSessionsIdRoute: typeof AuthenticatedSessionsIdRoute
-}
-
-const AuthenticatedSessionsRouteChildren: AuthenticatedSessionsRouteChildren = {
-  AuthenticatedSessionsIdRoute: AuthenticatedSessionsIdRoute,
-}
-
-const AuthenticatedSessionsRouteWithChildren =
-  AuthenticatedSessionsRoute._addFileChildren(
-    AuthenticatedSessionsRouteChildren,
-  )
-
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedNewSessionRoute: typeof AuthenticatedNewSessionRoute
-  AuthenticatedSessionsRoute: typeof AuthenticatedSessionsRouteWithChildren
+  AuthenticatedSessionsRoute: typeof AuthenticatedSessionsRoute
+  AuthenticatedSessionsIdRoute: typeof AuthenticatedSessionsIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedNewSessionRoute: AuthenticatedNewSessionRoute,
-  AuthenticatedSessionsRoute: AuthenticatedSessionsRouteWithChildren,
+  AuthenticatedSessionsRoute: AuthenticatedSessionsRoute,
+  AuthenticatedSessionsIdRoute: AuthenticatedSessionsIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

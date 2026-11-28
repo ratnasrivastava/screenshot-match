@@ -31,6 +31,7 @@ use the editor.
 
 ## Application structure
 - Keep authenticated content in named routes under the private layout; public landing and auth stay outside so shareable URLs remain public.
+- Use the trailing-underscore route convention for full-page session details so they do not nest inside the session list without an Outlet.
 - Private session reads and mutations use authenticated server functions and owner RLS; the database trigger serializes inserts to enforce the session cap under concurrency.
 - Keep analysis parsing, evidence validation, input thresholds and sample documents in browser-safe domain helpers for focused rule tests.
 - AI calls run only inside authenticated server handlers; validate exact resume lines and job-derived titles before saving successful reports.

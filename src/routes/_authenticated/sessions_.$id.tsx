@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { sessionQuery } from '@/lib/session-queries';
 import { renameSession } from '@/lib/sessions.functions';
 import { pageHead } from '@/lib/seo';
-export const Route = createFileRoute('/_authenticated/sessions/$id')({ head: () => pageHead('Gap report','Requirements and exact resume evidence for your target Android role.'), loader: ({context,params})=>context.queryClient.ensureQueryData(sessionQuery(params.id)), component: GapReport });
+export const Route = createFileRoute('/_authenticated/sessions_/$id')({ head: () => pageHead('Gap report','Requirements and exact resume evidence for your target Android role.'), loader: ({context,params})=>context.queryClient.ensureQueryData(sessionQuery(params.id)), component: GapReport });
 function GapReport() {
  const {id} = Route.useParams(); const {data} = useSuspenseQuery(sessionQuery(id)); const rename = useServerFn(renameSession); const qc = useQueryClient(); const [editing,setEditing] = useState(false); const [title,setTitle] = useState(data.title); const [error,setError] = useState(''); const [busy,setBusy] = useState(false); const requirements = data.gap_analysis.requirements; const covered = requirements.filter(r=>r.status==='Covered').length;
  async function save() {setBusy(true);try {await rename({data:{id,title}}); await Promise.all([qc.invalidateQueries({queryKey:['session',id]}),qc.invalidateQueries({queryKey:['sessions']})]);setEditing(false);}catch(e){setError(e instanceof Error?e.message:'Could not save title.');}finally{setBusy(false);}}
