@@ -37,3 +37,4 @@ use the editor.
 - AI calls run only inside authenticated server handlers; validate exact resume lines and job-derived titles before saving successful reports.
 - Persist five ordered interview rows per session and mode before collecting answers; session-locked generation claims prevent concurrent duplicate AI calls, and redo clears answers atomically without regenerating questions.
 - Deduplicate interview opening requests through Query and keep server-function hook identity out of effect dependencies to prevent repeated generation on rerenders.
+- Save answers before a separate authenticated STAR evaluation, validate feedback against the persisted answer, and condition feedback writes on its saved timestamp so Redo cannot receive stale scores; restore unscored answers before advancing and derive averages from valid scored answers only.

@@ -2,13 +2,14 @@ import { createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import { analysisSchema, canCreateSession, validateEvidence } from './coach';
+import { averageStarScore } from './star-feedback';
 
 export const listSessions = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const { data, error } = await context.supabase.from('sessions').select('id,title,created_at,gap_analysis').order('created_at', { ascending: false }).limit(10);
+  const { data, error } = await context.supabase.from('sessions').select('id,title,created_at,gap_analysis,interview_answers(answered_at,star_scores)').order('created_at', { ascending: false }).limit(10).limit(15,{referencedTable:'interview_answers'});
   if (error) throw new Error('Your sessions could not be loaded. Please try again.');
   const { count, error: countError } = await context.supabase.from('sessions').select('id', { count: 'exact', head: true });
   if (countError) throw new Error('Your sessions could not be loaded. Please try again.');
-  return { sessions: data, count: count ?? 0 };
+  return { sessions: data.map(({interview_answers,...session})=>({...session,average_score:averageStarScore(interview_answers)})), count: count ?? 0 };
 });
 export const getSession = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(z.object({ id: z.string().uuid() })).handler(async ({ data, context }) => {
   const result = await context.supabase.from('sessions').select('*').eq('id', data.id).single();
