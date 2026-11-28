@@ -1,0 +1,9 @@
+import { describe, expect, it } from 'vitest';
+import { canAnalyze, canCreateSession, validateEvidence, sampleResume, sampleJob } from '@/lib/coach';
+describe('Coach rules', () => {
+ it('allows at most ten saved sessions', () => { expect(canCreateSession(9)).toBe(true); expect(canCreateSession(10)).toBe(false); });
+ it('requires at least 200 characters in both documents', () => { expect(canAnalyze('a'.repeat(199),'b'.repeat(200))).toBe(false); expect(canAnalyze('a'.repeat(200),'b'.repeat(199))).toBe(false); expect(canAnalyze('a'.repeat(200),'b'.repeat(200))).toBe(true); });
+ it('retains exact evidence and rejects invented resume lines', () => { const a=validateEvidence({company_or_title:'Android Developer',requirements:[{requirement:'Kotlin',status:'Covered',resume_evidence:'Built in Kotlin.'},{requirement:'Testing',status:'Covered',resume_evidence:'Wrote unit tests.'}]},'Built in Kotlin.'); expect(a.requirements[0]?.resume_evidence).toBe('Built in Kotlin.');expect(a.requirements[1]?.status).toBe('Missing');expect(a.requirements[1]?.resume_evidence).toBe('none'); });
+ it('keeps a skills-only mention buried', () => {const a=validateEvidence({company_or_title:'Android Developer',requirements:[{requirement:'Hilt',status:'Buried',resume_evidence:'Skills: Hilt.'}]},'Skills: Hilt.');expect(a.requirements[0]?.status).toBe('Buried');});
+ it('provides a usable sample with two missing job requirements', () => {expect(canAnalyze(sampleResume,sampleJob)).toBe(true);expect(sampleJob).toContain('JUnit');expect(sampleJob).toContain('GitHub Actions');expect(sampleResume).not.toContain('JUnit');expect(sampleResume).not.toContain('GitHub Actions');});
+});
