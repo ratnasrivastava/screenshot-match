@@ -14,12 +14,72 @@ export type Database = {
   }
   public: {
     Tables: {
+      interview_answers: {
+        Row: {
+          answer: string
+          answered_at: string | null
+          created_at: string
+          id: string
+          input_type: string
+          mode: string
+          question: string
+          question_index: number
+          resume_evidence: string
+          session_id: string
+          source_requirement: string
+          star_scores: Json
+          transcript: string
+          user_id: string
+        }
+        Insert: {
+          answer?: string
+          answered_at?: string | null
+          created_at?: string
+          id?: string
+          input_type?: string
+          mode: string
+          question: string
+          question_index: number
+          resume_evidence?: string
+          session_id: string
+          source_requirement?: string
+          star_scores?: Json
+          transcript?: string
+          user_id?: string
+        }
+        Update: {
+          answer?: string
+          answered_at?: string | null
+          created_at?: string
+          id?: string
+          input_type?: string
+          mode?: string
+          question?: string
+          question_index?: number
+          resume_evidence?: string
+          session_id?: string
+          source_requirement?: string
+          star_scores?: Json
+          transcript?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "interview_answers_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sessions: {
         Row: {
           company: string | null
           created_at: string
           gap_analysis: Json
           id: string
+          interview_generation: Json
           job_text: string
           resume_text: string
           title: string
@@ -30,6 +90,7 @@ export type Database = {
           created_at?: string
           gap_analysis: Json
           id?: string
+          interview_generation?: Json
           job_text: string
           resume_text: string
           title: string
@@ -40,6 +101,7 @@ export type Database = {
           created_at?: string
           gap_analysis?: Json
           id?: string
+          interview_generation?: Json
           job_text?: string
           resume_text?: string
           title?: string
@@ -52,7 +114,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      claim_interview: {
+        Args: { p_mode: string; p_session: string }
+        Returns: Json
+      }
+      fail_interview_generation: {
+        Args: { p_mode: string; p_session: string; p_token: string }
+        Returns: undefined
+      }
+      finish_interview_generation: {
+        Args: {
+          p_mode: string
+          p_questions: Json
+          p_session: string
+          p_token: string
+        }
+        Returns: undefined
+      }
+      redo_interview: {
+        Args: { p_mode: string; p_session: string }
+        Returns: undefined
+      }
     }
     Enums: {
       [_ in never]: never

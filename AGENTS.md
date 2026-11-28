@@ -35,3 +35,5 @@ use the editor.
 - Private session reads and mutations use authenticated server functions and owner RLS; the database trigger serializes inserts to enforce the session cap under concurrency.
 - Keep analysis parsing, evidence validation, input thresholds and sample documents in browser-safe domain helpers for focused rule tests.
 - AI calls run only inside authenticated server handlers; validate exact resume lines and job-derived titles before saving successful reports.
+- Persist five ordered interview rows per session and mode before collecting answers; session-locked generation claims prevent concurrent duplicate AI calls, and redo clears answers atomically without regenerating questions.
+- Deduplicate interview opening requests through Query and keep server-function hook identity out of effect dependencies to prevent repeated generation on rerenders.
