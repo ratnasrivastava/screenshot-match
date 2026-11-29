@@ -29,7 +29,7 @@ export function InterviewTabs({sessionId}:{sessionId:string}) {
     {modes.map(m => {
      const active = mode === m.mode;
      return (
-      <button
+      <Button variant="outline"
        key={m.mode}
        type="button"
        aria-pressed={active}
@@ -41,7 +41,7 @@ export function InterviewTabs({sessionId}:{sessionId:string}) {
         <strong>{m.title}</strong>
         <span>{m.desc}</span>
        </span>
-      </button>
+      </Button>
      );
     })}
    </div>
@@ -63,28 +63,28 @@ function InterviewModePanel({sessionId,mode,title}:{sessionId:string;mode:Interv
   catch {throw new Error('Your answer is saved, but feedback could not be loaded. Please retry.');}
   setQuestions(previous=>previous.map(q=>q.id===question.id?{...q,star_scores:result}:q));
   setHistory(prev=>[{id:crypto.randomUUID(),question_id:question.id,question_index:question.question_index,question:question.question,answer:question.answer,input_type:question.input_type,transcript:question.transcript,star_scores:result,created_at:new Date().toISOString()},...prev]);
-  await queryClient.invalidateQueries({queryKey:['sessions']});
+  void queryClient.invalidateQueries({queryKey:['sessions']});
   queryClient.removeQueries({queryKey:['interview',sessionId,mode],exact:true});
  }
- async function submit() {
-  if(!current||!answer.trim())return;setSaving(true);setError('');let saved=false;
-  try{const result=await save({data:{sessionId,mode,questionId:current.id,answer,inputType,transcript}});saved=true;const updated={...current,answer:answer.trim(),input_type:inputType,transcript:inputType==='voice'?transcript:'',answered_at:result.answered_at,star_scores:{}};setQuestions(previous=>previous.map(q=>q.id===current.id?updated:q));setFeedbackIndex(activeIndex);setAnswer('');setInputType('chat');setTranscript('');queryClient.removeQueries({queryKey:['interview',sessionId,mode],exact:true});await scoreQuestion(updated);}
+ async function submit(question=current,index=activeIndex) {
+  if(!question||!answer.trim())return;setActiveIndex(index);setSaving(true);setError('');let saved=false;
+  try{const result=await save({data:{sessionId,mode,questionId:question.id,answer,inputType,transcript}});saved=true;const updated={...question,answer:answer.trim(),input_type:inputType,transcript:inputType==='voice'?transcript:'',answered_at:result.answered_at,star_scores:{}};setQuestions(previous=>previous.map(q=>q.id===question.id?updated:q));setFeedbackIndex(index);setAnswer('');setInputType('chat');setTranscript('');queryClient.removeQueries({queryKey:['interview',sessionId,mode],exact:true});await scoreQuestion(updated);}
   catch(e){setError(e instanceof Error?e.message:'Your answer could not be saved. Please retry.');setRetryAction(saved?'feedback':'save');}finally{setSaving(false);}
  }
  async function retryFeedback() {if(!feedbackQuestion)return;setSaving(true);setError('');try{await scoreQuestion(feedbackQuestion);}catch(e){setError(e instanceof Error?e.message:'Feedback could not be created. Please retry.');setRetryAction('feedback');}finally{setSaving(false);}}
- async function restart() {setSaving(true);setError('');try{await redo({data:{sessionId,mode}});setQuestions(previous=>previous.map(q=>({...q,answer:'',answered_at:null,star_scores:{}})));setFeedbackIndex(null);setActiveIndex(0);setAnswer('');queryClient.removeQueries({queryKey:['interview',sessionId,mode],exact:true});await queryClient.invalidateQueries({queryKey:['sessions']});}catch(e){setError(e instanceof Error?e.message:'The interview could not be restarted. Please retry.');setRetryAction('redo');}finally{setSaving(false);}}
+ async function restart() {setSaving(true);setError('');try{await redo({data:{sessionId,mode}});setQuestions(previous=>previous.map(q=>({...q,answer:'',answered_at:null,star_scores:{}})));setFeedbackIndex(null);setActiveIndex(0);setAnswer('');queryClient.removeQueries({queryKey:['interview',sessionId,mode],exact:true});void queryClient.invalidateQueries({queryKey:['sessions']});}catch(e){setError(e instanceof Error?e.message:'The interview could not be restarted. Please retry.');setRetryAction('redo');}finally{setSaving(false);}}
  function continueInterview(){const pending=pendingFeedbackIndex(questions);if(pending>=0){setFeedbackIndex(pending);setError('');return;}const nextIdx=activeIndex<questions.length-1?activeIndex+1:0;setFeedbackIndex(null);setActiveIndex(nextIdx);setAnswer('');setError('');}
- function editAndRetry(){if(!feedbackQuestion)return;setFeedbackIndex(null);setActiveIndex(feedbackIndex??activeIndex);setAnswer('');setError('');}
  function selectQuestion(idx:number){if(saving)return;setFeedbackIndex(null);setActiveIndex(idx);setAnswer('');setError('');}
  function retryFailed() {if(retryAction==='save')void submit();else if(retryAction==='redo')void restart();else if(retryAction==='feedback')void retryFeedback();else setRetry(n=>n+1);}
  return <div className="interview-panel" aria-busy={loading||saving}>
  {loading?<div className="interview-loading" role="status"><LoaderCircle className="animate-spin"/><p>Preparing your {title.toLowerCase()} questions</p></div>:feedbackQuestion?<>
   <div className="interview-heading"><p className="eyebrow">{title.toUpperCase()}</p><span className="interview-count">Question {(feedbackIndex??0)+1} of 5</span></div>
   <h2 className="interview-question">{feedbackQuestion.question}</h2><p className="evidence-label">YOUR ANSWER</p><p className="interview-saved-answer">{feedbackQuestion.answer}</p>
-  {feedback?<><StarFeedbackCard feedback={feedback}/><div className="interview-actions"><Button type="button" variant="outline" onClick={editAndRetry}><Pencil/>Write a new answer</Button><Button onClick={continueInterview}>{(feedbackIndex??0)===4?'Back to Question 1':'Next question'}<ArrowRight/></Button></div></>:saving?<div className="interview-loading" role="status"><LoaderCircle className="animate-spin"/><p>Your answer is saved. Preparing feedback…</p></div>:!error?<div className="interview-actions"><p className="text-muted-foreground text-sm">Answer saved. Feedback pending.</p><Button onClick={()=>void retryFeedback()}>Get feedback<ArrowRight/></Button></div>:null}
+  {feedback?<><StarFeedbackCard feedback={feedback}/><div className="interview-actions"><Button onClick={continueInterview}>{(feedbackIndex??0)===4?'Back to Question 1':'Next question'}<ArrowRight/></Button></div></>:saving?<div className="interview-loading" role="status"><LoaderCircle className="animate-spin"/><p>Your answer is saved. Preparing feedback…</p></div>:!error?<div className="interview-actions"><p className="text-muted-foreground text-sm">Answer saved. Feedback pending.</p><Button onClick={()=>void retryFeedback()}>Get feedback<ArrowRight/></Button></div>:null}
+  {feedback && <form onSubmit={e=>{e.preventDefault();void submit(feedbackQuestion,feedbackIndex??activeIndex);}} className="new-answer-form"><label className="document-label" htmlFor={`new-answer-${mode}`}><Pencil/>Write another answer</label><VoiceAnswerControls key={`retry-${feedbackQuestion.id}`} id={`new-answer-${mode}`} questionId={feedbackQuestion.id} disabled={saving} answer={answer} onAnswer={setAnswer} onMetadata={(type,text)=>{setInputType(type);setTranscript(text);}}/><div className="interview-actions"><span className="text-muted-foreground">{answer.length.toLocaleString()} characters</span><Button type="submit" disabled={saving||!answer.trim()}>{saving?<LoaderCircle className="animate-spin"/>:<ArrowRight/>}Submit & get feedback</Button></div></form>}
  </>:current?<>
   <div className="interview-heading"><div><p className="eyebrow">{title.toUpperCase()}</p>{average!==null&&<p className="text-muted-foreground text-xs mt-1">Average score <strong className="whitespace-nowrap">{average.toFixed(1)} / 10</strong></p>}</div><div className="flex items-center gap-3"><span className="interview-count">Question {activeIndex+1} of 5</span>{history.length>0&&<Button type="button" variant="ghost" size="sm" disabled={saving} onClick={()=>void restart()}><RotateCcw/>Reset</Button>}</div></div>
-  <div className="interview-step-pills" role="tablist" aria-label="Questions">{questions.map((q,i)=><button key={q.id} type="button" role="tab" aria-selected={i===activeIndex} onClick={()=>selectQuestion(i)} className={`interview-step-pill${i===activeIndex?' interview-step-pill-active':q.answered_at?' interview-step-pill-done':''}`}>Q{i+1}</button>)}</div>
+  <div className="interview-step-pills" role="tablist" aria-label="Questions">{questions.map((q,i)=><Button variant="outline" key={q.id} type="button" role="tab" aria-selected={i===activeIndex} onClick={()=>selectQuestion(i)} className={`interview-step-pill${i===activeIndex?' interview-step-pill-active':q.answered_at?' interview-step-pill-done':''}`}>Q{i+1}</Button>)}</div>
   {current.source_requirement&&<p className="interview-source">From gap: {current.source_requirement}</p>}{current.resume_evidence&&<blockquote className="interview-quote">“{current.resume_evidence}”</blockquote>}<h2 className="interview-question">{current.question}</h2>
   <form onSubmit={e=>{e.preventDefault();void submit();}}><label className="document-label" htmlFor={`answer-${mode}`}>Your answer</label><VoiceAnswerControls key={`${current.id}-${activeIndex}`} id={`answer-${mode}`} questionId={current.id} disabled={saving} answer={answer} onAnswer={setAnswer} onMetadata={(type,text)=>{setInputType(type);setTranscript(text);}}/><div className="interview-actions"><span className="text-muted-foreground">{answer.length.toLocaleString()} characters</span><Button type="submit" disabled={saving||!answer.trim()}>{saving?<LoaderCircle className="animate-spin"/>:activeIndex===4?<Check/>:null}Submit & get feedback{activeIndex<4&&!saving&&<ArrowRight/>}</Button></div></form>
  </>:null}

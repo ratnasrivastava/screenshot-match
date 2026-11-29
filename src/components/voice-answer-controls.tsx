@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { useLiveVoice } from '@/hooks/use-live-voice';
 import { supabase } from '@/integrations/supabase/client';
-import { appendVoiceTranscript } from '@/lib/voice-answer';
+import { appendVoiceTranscript, voiceSilenceReached } from '@/lib/voice-answer';
 
 type BrowserSpeechRecognition = {
   continuous: boolean;
@@ -36,6 +36,10 @@ export function VoiceAnswerControls({id, questionId, disabled, answer, onAnswer,
   const baseAnswer = useRef('');
   const lastGeneratedAnswer = useRef(answer);
   const accepting = useRef(false);
+  const baseTranscript = useRef('');
+  const lastSpeech = useRef(0);
+  const listeningSince = useRef(0);
+  const preferLive = useRef(false);
 
   const call = useLiveVoice({
     getStartData: async () => {
@@ -51,7 +55,7 @@ export function VoiceAnswerControls({id, questionId, disabled, answer, onAnswer,
         lastGeneratedAnswer.current = `${baseAnswer.current}${baseAnswer.current ? '\n' : ''}${segment.current}`.slice(0,30000);
         onAnswer(lastGeneratedAnswer.current);
       }
-      if (event.type === 'app.silence') {setListening(false);setMessage('Voice paused after silence. Tap the mic to continue or keep typing.');}
+      if (event.type === 'app.silence') {accepting.current=false;setListening(false);setMessage('Voice paused after silence. Tap the mic to resume or keep typing.');}
       if (['app.error','gateway.error','app.greeting.error'].includes(event.type)) {
         accepting.current=false;setListening(false);
         setMessage('Microphone unavailable or permission denied. You can type your answer.');
@@ -60,6 +64,7 @@ export function VoiceAnswerControls({id, questionId, disabled, answer, onAnswer,
       }
     },
   });
+  const stopLive = call.stop;
 
   const stopAll = useCallback(() => {
     accepting.current = false;
@@ -68,11 +73,20 @@ export function VoiceAnswerControls({id, questionId, disabled, answer, onAnswer,
       try { recognitionRef.current.stop(); } catch { /* ignore */ }
       recognitionRef.current = null;
     }
-    call.stop();
-  }, [call]);
+    stopLive();
+  }, [stopLive]);
 
   useEffect(() => { if (disabled) stopAll(); }, [disabled, stopAll]);
   useEffect(() => () => stopAll(), [stopAll]);
+  useEffect(() => {
+    if (!listening) return;
+    const timer = setInterval(() => {
+      if (voiceSilenceReached(Date.now(), lastSpeech.current, !!segment.current, listeningSince.current)) {
+        stopAll(); setMessage('Voice paused after silence. Tap the mic to resume or keep typing.');
+      }
+    }, 250);
+    return () => clearInterval(timer);
+  }, [listening, stopAll]);
   useEffect(() => {
     if (accepting.current && answer !== lastGeneratedAnswer.current) {
       stopAll();
@@ -88,9 +102,12 @@ export function VoiceAnswerControls({id, questionId, disabled, answer, onAnswer,
     lastGeneratedAnswer.current = answer;
     accepting.current = true;
     segment.current = '';
-    setMessage('');
+    baseTranscript.current = transcript.current;
+    listeningSince.current = Date.now();
+    lastSpeech.current = Date.now();
+    setMessage('Allow microphone access to transcribe your answer. Your words stay editable; the question is not read aloud.');
     const Ctor = getSpeechRecognitionCtor();
-    if (Ctor) {
+    if (Ctor && !preferLive.current) {
       try {
         const rec = new Ctor();
         rec.continuous = true;
@@ -109,27 +126,34 @@ export function VoiceAnswerControls({id, questionId, disabled, answer, onAnswer,
           }
           const combined = `${finalText}${interimText}`.trim();
           if (!combined) return;
+          lastSpeech.current = Date.now();
           segment.current = combined;
-          const fullTranscript = transcript.current ? `${transcript.current} ${finalText}`.trim() : combined;
-          if (finalText.trim()) transcript.current = fullTranscript;
+          const fullTranscript = `${baseTranscript.current}${baseTranscript.current ? ' ' : ''}${combined}`.trim();
+          transcript.current = fullTranscript;
           onMetadata('voice', fullTranscript || combined);
           lastGeneratedAnswer.current = `${baseAnswer.current}${baseAnswer.current ? ' ' : ''}${combined}`.slice(0, 30000);
           onAnswer(lastGeneratedAnswer.current);
         };
         rec.onerror = (event) => {
+          if (recognitionRef.current !== rec) return;
           accepting.current = false;
           setListening(false);
           recognitionRef.current = null;
           if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
             setMessage('Microphone permission was denied. You can type your answer instead.');
           } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
-            setMessage('Voice input stopped. Tap the mic to retry or type your answer.');
+            preferLive.current = true;
+            setMessage('Browser dictation could not connect. Tap the mic to try live transcription, or keep typing.');
+          } else if (event.error === 'no-speech') {
+            setMessage('No speech detected. Tap the mic to resume or type your answer.');
           }
         };
         rec.onend = () => {
+          if (recognitionRef.current !== rec) return;
           accepting.current = false;
           setListening(false);
           recognitionRef.current = null;
+          setMessage('Voice paused. Tap the mic to resume or keep typing.');
         };
         recognitionRef.current = rec;
         setListening(true);

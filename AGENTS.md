@@ -40,4 +40,7 @@ use the editor.
 - Save answers before a separate authenticated STAR evaluation, validate feedback against the persisted answer, and condition feedback writes on its saved timestamp so Redo cannot receive stale scores; restore unscored answers before advancing and derive averages from valid scored answers only.
 - Live interview voice uses a persistent same-origin relay with verified user tokens and owner-scoped saved questions; keep Gateway credentials server-only, preserve heartbeat/final-drain cleanup, and submit editable answers separately from raw transcripts so voice cannot bypass the interview or STAR flow.
 - Gap follow-up responses and tailored resumes persist on sessions, and scored interview attempts archive into interview_answer_history so reopening completed interviews starts with a fresh editable answer box without losing past feedback.
-- Candidate voice input lives inside the answer box using browser speech recognition with a silent live-relay fallback so the AI never reads questions aloud.
+- Candidate voice input lives inside the answer box using browser speech recognition with a silent live-relay fallback; depend on stable stop actions, not hook result objects, so render updates cannot cancel dictation.
+- Store original PDF/DOCX files in owner-scoped private Storage and session metadata; original files are immutable so tailoring cannot overwrite source documents.
+- DOCX tailoring edits verified text nodes in the existing ZIP/XML package, retaining run/paragraph/section properties and all other parts; PDF text-to-DOCX conversion requires explicit consent because layout fidelity is not guaranteed.
+- All three interview modes share answer, feedback, fresh retry input and history presentation so behavior remains consistent.

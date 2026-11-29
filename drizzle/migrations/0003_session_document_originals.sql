@@ -1,0 +1,4 @@
+ALTER TABLE public.sessions ADD COLUMN resume_document jsonb NOT NULL DEFAULT '{}'::jsonb, ADD COLUMN job_document jsonb NOT NULL DEFAULT '{}'::jsonb, ADD COLUMN tailored_document jsonb NOT NULL DEFAULT '{}'::jsonb;
+CREATE POLICY "Owners read session documents" ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'session-documents' AND (storage.foldername(name))[1] = (select auth.uid())::text);
+CREATE POLICY "Owners upload session documents" ON storage.objects FOR INSERT TO authenticated WITH CHECK (bucket_id = 'session-documents' AND (storage.foldername(name))[1] = (select auth.uid())::text);
+CREATE POLICY "Owners remove session documents" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'session-documents' AND (storage.foldername(name))[1] = (select auth.uid())::text);

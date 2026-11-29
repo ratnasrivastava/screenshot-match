@@ -31,3 +31,11 @@
 - [x] Save interview answers and feedback in history; reopen completed interviews with an editable answer box.
 - [x] Move voice control to an in-box mic icon (candidate speaks only, no AI reading questions) and expand text feedback to what's right, what's wrong, and how to respond better.
 - [x] Fix Resume interview quote verification error.
+
+## Document uploads and interview refinements
+- [x] PDF/DOCX resume and job uploads with private original-file storage.
+- [x] Structure-preserving DOCX tailoring; explicit PDF-to-DOCX conversion and PDF export workflow. Original bytes and non-text DOCX parts verified unchanged; longer text can change pagination and PDF conversion can change layout.
+- [x] Company–role session naming and collapsible gap/resume sections.
+- [x] Repair microphone lifecycle; simulated transcription/permission fallback verified. Lower-effort concise feedback and nonblocking list refresh retain the selected model; observed feedback takes 9–12 seconds.
+- [x] Role and Gap interviews match Resume interview: editable answers, feedback, saved history, and another editable answer box after submitting; repeated submissions and reload verified.
+- [x] Focused rule tests, signed-in uploads/downloads, private storage, PDF conversion/print readiness, and mobile verification. Real microphone recognition/live transport remain unverified in the sandbox (see Voice interviews).

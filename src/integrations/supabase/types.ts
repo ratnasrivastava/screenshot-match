@@ -141,8 +141,11 @@ export type Database = {
           gap_responses: Json
           id: string
           interview_generation: Json
+          job_document: Json
           job_text: string
+          resume_document: Json
           resume_text: string
+          tailored_document: Json
           tailored_resume: string
           title: string
           user_id: string
@@ -154,8 +157,11 @@ export type Database = {
           gap_responses?: Json
           id?: string
           interview_generation?: Json
+          job_document?: Json
           job_text: string
+          resume_document?: Json
           resume_text: string
+          tailored_document?: Json
           tailored_resume?: string
           title: string
           user_id?: string
@@ -167,8 +173,11 @@ export type Database = {
           gap_responses?: Json
           id?: string
           interview_generation?: Json
+          job_document?: Json
           job_text?: string
+          resume_document?: Json
           resume_text?: string
+          tailored_document?: Json
           tailored_resume?: string
           title?: string
           user_id?: string
