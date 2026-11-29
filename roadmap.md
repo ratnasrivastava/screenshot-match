@@ -1,4 +1,8 @@
 # Resume-To-Interview Coach
+## Dark Tech redesign
+- [x] Replace the Raw Form theme with the new uploaded dark design across public and private pages.
+- [x] Verify desktop/mobile navigation, account screens and saved-session presentation without changing existing functionality; ten focused tests pass and signed-in pages have no overflow or page errors.
+
 - [x] Public landing page and light design system.
 - [x] Email and Google login, logout, no extra profiles. Google is enabled; external Google consent was not exercised.
 - [x] Private sessions, deletion, and enforced ten-session limit.
