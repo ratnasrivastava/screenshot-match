@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Application structure
+- Classify signup password rejections in a browser-safe helper so actionable guidance does not weaken auth protections or obscure unrelated failures.
 - Keep the app-wide visual theme in shared CSS tokens and component variants; apply page-specific composition without changing persisted interview or document logic for design-only requests.
 - Keep authenticated content in named routes under the private layout; public landing and auth stay outside so shareable URLs remain public.
 - Use the trailing-underscore route convention for full-page session details so they do not nest inside the session list without an Outlet.
