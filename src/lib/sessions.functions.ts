@@ -6,9 +6,9 @@ import { averageStarScore } from './star-feedback';
 import { documentSchema, readDocument, documentEditsSchema, DOCX_MIME, sessionName, canTailorOriginal } from './documents';
 
 export const listSessions = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const { data, count, error } = await context.supabase.from('sessions').select('id,title,created_at,gap_analysis,interview_answers(answered_at,star_scores)', { count: 'exact' }).order('created_at', { ascending: false }).limit(10).limit(15,{referencedTable:'interview_answers'});
+  const { data, count, error } = await context.supabase.from('sessions').select('id,title,created_at,gap_analysis,resume_document,interview_answers(answered_at,star_scores)', { count: 'exact' }).order('created_at', { ascending: false }).limit(10).limit(15,{referencedTable:'interview_answers'});
   if (error) throw new Error('Your sessions could not be loaded. Please try again.');
-  return { sessions: data.map(({interview_answers,...session})=>({...session,average_score:averageStarScore(interview_answers)})), count: count ?? data.length };
+  return { sessions: data.map(({interview_answers,...session})=>({...session,resume_document:readDocument(session.resume_document),average_score:averageStarScore(interview_answers)})), count: count ?? data.length };
 });
 export const getSession = createServerFn({ method: 'GET' }).middleware([requireSupabaseAuth]).inputValidator(z.object({ id: z.string().uuid() })).handler(async ({ data, context }) => {
   const result = await context.supabase.from('sessions').select('*').eq('id', data.id).single();

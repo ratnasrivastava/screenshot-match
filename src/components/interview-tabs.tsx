@@ -76,7 +76,7 @@ function InterviewModePanel({sessionId,mode,title}:{sessionId:string;mode:Interv
  function continueInterview(){const pending=pendingFeedbackIndex(questions);if(pending>=0){setFeedbackIndex(pending);setError('');return;}const nextIdx=activeIndex<questions.length-1?activeIndex+1:0;setFeedbackIndex(null);setActiveIndex(nextIdx);setAnswer('');setError('');}
  function selectQuestion(idx:number){if(saving)return;setFeedbackIndex(null);setActiveIndex(idx);setAnswer('');setError('');}
  function retryFailed() {if(retryAction==='save')void submit();else if(retryAction==='redo')void restart();else if(retryAction==='feedback')void retryFeedback();else setRetry(n=>n+1);}
- return <div className="interview-panel" aria-busy={loading||saving}>
+ return <div className="interview-panel" data-interview-mode={mode} aria-busy={loading||saving}>
  {loading?<div className="interview-loading" role="status"><LoaderCircle className="animate-spin"/><p>Preparing your {title.toLowerCase()} questions</p></div>:feedbackQuestion?<>
   <div className="interview-heading"><p className="eyebrow">{title.toUpperCase()}</p><span className="interview-count">Question {(feedbackIndex??0)+1} of 5</span></div>
   <h2 className="interview-question">{feedbackQuestion.question}</h2><p className="evidence-label">YOUR ANSWER</p><p className="interview-saved-answer">{feedbackQuestion.answer}</p>

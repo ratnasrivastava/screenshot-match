@@ -39,3 +39,10 @@
 - [x] Repair microphone lifecycle; simulated transcription/permission fallback verified. Lower-effort concise feedback and nonblocking list refresh retain the selected model; observed feedback takes 9–12 seconds.
 - [x] Role and Gap interviews match Resume interview: editable answers, feedback, saved history, and another editable answer box after submitting; repeated submissions and reload verified.
 - [x] Focused rule tests, signed-in uploads/downloads, private storage, PDF conversion/print readiness, and mobile verification. Real microphone recognition/live transport remain unverified in the sandbox (see Voice interviews).
+
+## Account, voice, resume viewing and Raw Form redesign
+- [x] Remove the signup form's eight-character restriction and add forgot/reset password flows.
+- [x] Keep first-tap dictation alive through browser recognition pauses; retain silence stopping and typing fallback. Unit and signed-in simulated browser checks preserve words across restart; real microphone hardware remains covered by the open voice verification task above.
+- [x] Verify Role interview uses the same answer, feedback, history and retry experience as Gap and Resume; parameterized tests cover all three modes and Role was exercised in the signed-in app.
+- [x] Add private uploaded-resume viewing from saved sessions; signed-in DOCX rendering and original download checked.
+- [x] Apply the uploaded Raw Form editorial/brutalist design reference across the app and verify mobile/desktop flows; no horizontal overflow or browser page errors observed.
