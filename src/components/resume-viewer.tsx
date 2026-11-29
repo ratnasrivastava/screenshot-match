@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { downloadBlob, fetchDocument } from '@/lib/document-upload';
 import type { SavedDocument } from '@/lib/documents';
 
-export function ResumeViewer({ document: doc, ariaLabel = 'View uploaded resume' }: { document: SavedDocument; ariaLabel?: string }) {
+export function ResumeViewer({ document: doc, resumeText = '', label = 'View resume', ariaLabel = 'View original resume' }: { document: SavedDocument | null; resumeText?: string; label?: string; ariaLabel?: string }) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -15,7 +15,8 @@ export function ResumeViewer({ document: doc, ariaLabel = 'View uploaded resume'
   const canvas = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !doc) return;
+    const fileDoc = doc;
     let active = true;
     let objectUrl = '';
     setLoading(true);
@@ -24,10 +25,10 @@ export function ResumeViewer({ document: doc, ariaLabel = 'View uploaded resume'
     setPdfUrl('');
     async function load() {
       try {
-        const file = await fetchDocument(doc);
+        const file = await fetchDocument(fileDoc);
         if (!active) return;
         setBlob(file);
-        if (doc.format === 'pdf') {
+        if (fileDoc.format === 'pdf') {
           objectUrl = URL.createObjectURL(file);
           setPdfUrl(objectUrl);
         } else {
@@ -50,14 +51,16 @@ export function ResumeViewer({ document: doc, ariaLabel = 'View uploaded resume'
   }, [open, doc, retry]);
 
   return <Dialog open={open} onOpenChange={setOpen}>
-    <DialogTrigger asChild><Button type="button" variant="outline" size="sm" className="resume-view-trigger" aria-label={ariaLabel}><Eye /><span>View resume</span></Button></DialogTrigger>
+    <DialogTrigger asChild><Button type="button" variant="outline" size="sm" className="resume-view-trigger" aria-label={ariaLabel}><Eye /><span>{label}</span></Button></DialogTrigger>
     <DialogContent className="resume-viewer-dialog">
-      <DialogHeader><DialogTitle>Your uploaded resume</DialogTitle><DialogDescription>{doc.name} · Original {doc.format.toUpperCase()}</DialogDescription></DialogHeader>
-      {loading && <div className="interview-loading" role="status"><LoaderCircle className="animate-spin" /><p>Opening your private resume…</p></div>}
-      {error && <div><p className="form-error" role="alert">{error}</p><Button type="button" variant="outline" onClick={() => setRetry(value => value + 1)}>Try again</Button></div>}
-      {!loading && !error && doc.format === 'pdf' && pdfUrl && <iframe className="resume-pdf-frame" src={pdfUrl} title={`Uploaded resume: ${doc.name}`} />}
-      {doc.format === 'docx' && <div className="resume-docx-frame" hidden={loading || !!error}><div ref={canvas} className="resume-docx-canvas" /></div>}
-      <div className="document-download-actions"><Button type="button" variant="outline" disabled={!blob} onClick={() => { if (blob) downloadBlob(blob, doc.name); }}><Download />Download original</Button></div>
+      <DialogHeader><DialogTitle>Your original resume</DialogTitle><DialogDescription>{doc ? `${doc.name} · Original ${doc.format.toUpperCase()}` : 'Original pasted resume text'}</DialogDescription></DialogHeader>
+      {doc ? <>
+        {loading && <div className="interview-loading" role="status"><LoaderCircle className="animate-spin" /><p>Opening your private resume…</p></div>}
+        {error && <div><p className="form-error" role="alert">{error}</p><Button type="button" variant="outline" onClick={() => setRetry(value => value + 1)}>Try again</Button></div>}
+        {!loading && !error && doc.format === 'pdf' && pdfUrl && <iframe className="resume-pdf-frame" src={pdfUrl} title={`Original resume: ${doc.name}`} />}
+        {doc.format === 'docx' && <div className="resume-docx-frame" hidden={loading || !!error}><div ref={canvas} className="resume-docx-canvas" /></div>}
+        <div className="document-download-actions"><Button type="button" variant="outline" disabled={!blob} onClick={() => { if (blob) downloadBlob(blob, doc.name); }}><Download />Download original</Button></div>
+      </> : <pre className="resume-text-frame">{resumeText}</pre>}
     </DialogContent>
   </Dialog>;
 }

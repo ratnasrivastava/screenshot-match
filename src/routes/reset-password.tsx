@@ -51,7 +51,8 @@ function ResetPassword() {
     <div className="auth-panel">
       {!ready && !error ? <p className="notice" role="status">Open this page from the password reset link in your email.</p> : <form onSubmit={event => { event.preventDefault(); void submit(); }}>
         <label htmlFor="new-password">New password</label>
-        <Input id="new-password" type="password" autoComplete="new-password" required value={password} disabled={busy} onChange={event => setPassword(event.target.value)} placeholder="Your new password" />
+        <Input id="new-password" type="password" autoComplete="new-password" aria-describedby="reset-password-hint" required value={password} disabled={busy} onChange={event => setPassword(event.target.value)} placeholder="At least 6 characters" />
+        <p id="reset-password-hint" className="auth-hint">Use at least 6 characters. Any letters, numbers, or symbols work.</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <Button type="submit" disabled={busy || !ready} className="auth-submit">{busy ? <LoaderCircle className="animate-spin" /> : null}Update password<ArrowRight /></Button>
       </form>}

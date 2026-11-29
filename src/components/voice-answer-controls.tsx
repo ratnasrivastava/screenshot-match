@@ -35,13 +35,13 @@ export function VoiceAnswerControls({ id, questionId, disabled, answer, onAnswer
   const transcript = useRef('');
   const segment = useRef('');
   const baseAnswer = useRef('');
-  const lastGeneratedAnswer = useRef(answer);
   const accepting = useRef(false);
   const baseTranscript = useRef('');
   const lastSpeech = useRef(0);
   const listeningSince = useRef(0);
   const hasSpoken = useRef(false);
   const preferLive = useRef(false);
+  const restartAttempts = useRef(0);
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
 
@@ -58,8 +58,7 @@ export function VoiceAnswerControls({ id, questionId, disabled, answer, onAnswer
         transcript.current = appendVoiceTranscript(transcript.current, event['delta']);
         segment.current = appendVoiceTranscript(segment.current, event['delta']);
         onMetadata('voice', transcript.current);
-        lastGeneratedAnswer.current = `${baseAnswer.current}${baseAnswer.current ? '\n' : ''}${segment.current}`.slice(0, 30000);
-        onAnswer(lastGeneratedAnswer.current);
+        onAnswer(`${baseAnswer.current}${baseAnswer.current ? '\n' : ''}${segment.current}`.slice(0, 30000));
       }
       if (event.type === 'app.silence') {
         accepting.current = false;
@@ -103,12 +102,6 @@ export function VoiceAnswerControls({ id, questionId, disabled, answer, onAnswer
     }, 250);
     return () => clearInterval(timer);
   }, [listening, stopAll]);
-  useEffect(() => {
-    if (accepting.current && answer !== lastGeneratedAnswer.current) {
-      stopAll();
-      setMessage('Voice paused while you edit your answer.');
-    }
-  }, [answer, stopAll]);
 
   const active = listening || call.status === 'connecting' || call.status === 'connected';
 
@@ -146,20 +139,16 @@ export function VoiceAnswerControls({ id, questionId, disabled, answer, onAnswer
         if (!combined) return;
         lastSpeech.current = Date.now();
         hasSpoken.current = true;
+        restartAttempts.current = 0;
         segment.current = combined;
         const fullTranscript = `${baseTranscript.current}${baseTranscript.current ? ' ' : ''}${combined}`.trim();
         transcript.current = fullTranscript;
         onMetadata('voice', fullTranscript || combined);
-        lastGeneratedAnswer.current = `${baseAnswer.current}${baseAnswer.current ? ' ' : ''}${combined}`.slice(0, 30000);
-        onAnswer(lastGeneratedAnswer.current);
+        onAnswer(`${baseAnswer.current}${baseAnswer.current ? ' ' : ''}${combined}`.slice(0, 30000));
       };
       rec.onerror = event => {
         if (recognitionRef.current !== rec) return;
-        if (event.error === 'no-speech') {
-          setMessage('No speech detected yet. Listening will restart automatically…');
-          return;
-        }
-        if (event.error === 'aborted') return;
+        if (event.error === 'no-speech' || event.error === 'aborted') return;
         accepting.current = false;
         setListening(false);
         recognitionRef.current = null;
@@ -176,12 +165,11 @@ export function VoiceAnswerControls({ id, questionId, disabled, answer, onAnswer
         if (accepting.current && !disabledRef.current) {
           commitSegment();
           setListening(true);
-          setMessage('Still listening…');
           if (!restartTimer.current) {
             restartTimer.current = setTimeout(() => {
               restartTimer.current = null;
               if (accepting.current && !disabledRef.current) beginBrowserRecognition();
-            }, 250);
+            }, 100);
           }
           return;
         }
@@ -194,6 +182,14 @@ export function VoiceAnswerControls({ id, questionId, disabled, answer, onAnswer
       rec.start();
     } catch {
       recognitionRef.current = null;
+      if (accepting.current && !disabledRef.current && restartAttempts.current < 2) {
+        restartAttempts.current += 1;
+        restartTimer.current = setTimeout(() => {
+          restartTimer.current = null;
+          if (accepting.current && !disabledRef.current) beginBrowserRecognition();
+        }, 250);
+        return;
+      }
       setListening(false);
       if (accepting.current) call.start();
     }
@@ -205,11 +201,11 @@ export function VoiceAnswerControls({ id, questionId, disabled, answer, onAnswer
       return;
     }
     baseAnswer.current = answer;
-    lastGeneratedAnswer.current = answer;
     accepting.current = true;
     segment.current = '';
     baseTranscript.current = transcript.current;
     hasSpoken.current = false;
+    restartAttempts.current = 0;
     listeningSince.current = Date.now();
     lastSpeech.current = Date.now();
     setMessage('Allow microphone access to transcribe your answer. Your words stay editable; the question is not read aloud.');
@@ -218,7 +214,7 @@ export function VoiceAnswerControls({ id, questionId, disabled, answer, onAnswer
 
   return <div className="answer-box-container">
     <div className="answer-box-wrap">
-      <Textarea id={id} value={answer} disabled={disabled} maxLength={30000} onChange={event => onAnswer(event.target.value)} placeholder="Type your answer or tap the microphone icon to speak…" className="interview-answer" />
+      <Textarea id={id} value={answer} disabled={disabled} maxLength={30000} onChange={event => { if (accepting.current) { stopAll(); setMessage('Voice paused while you edit your answer.'); } onAnswer(event.target.value); }} placeholder="Type your answer or tap the microphone icon to speak…" className="interview-answer" />
       <div className="answer-box-controls">
         {active && <span role="status" className="answer-listening-status">Listening…</span>}
         <Button type="button" size="icon" variant={active ? 'destructive' : 'secondary'} className="answer-mic-btn" disabled={disabled || call.status === 'stopping'} aria-label={active ? 'Stop speaking' : 'Speak your answer'} title={active ? 'Stop speaking' : 'Speak your answer'} onClick={toggleVoice}>

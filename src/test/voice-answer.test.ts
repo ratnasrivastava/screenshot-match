@@ -15,9 +15,11 @@ describe('Voice answer rules', () => {
     expect(answerInputSchema.safeParse({inputType:'voice',transcript:''}).success).toBe(false);
     expect(answerInputSchema.safeParse({inputType:'chat',transcript:''}).success).toBe(true);
   });
-  it('pauses after short silence without cutting a spoken answer early', () => {
-    expect(voiceSilenceReached(5999,1000,true,0)).toBe(false);
-    expect(voiceSilenceReached(6000,1000,true,0)).toBe(true);
-    expect(voiceSilenceReached(6000,5900,true,0)).toBe(false);
+  it('keeps listening through normal thinking pauses and only pauses after long silence', () => {
+    expect(voiceSilenceReached(6000,1000,true,0)).toBe(false);
+    expect(voiceSilenceReached(31000,1000,true,0)).toBe(false);
+    expect(voiceSilenceReached(60999,1000,true,0)).toBe(false);
+    expect(voiceSilenceReached(61000,1000,true,0)).toBe(true);
+    expect(voiceSilenceReached(61000,59000,true,0)).toBe(false);
   });
 });

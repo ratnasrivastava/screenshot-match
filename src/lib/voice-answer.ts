@@ -13,5 +13,5 @@ export function appendVoiceTranscript(current: string, delta: string) {
   return (current + delta).slice(0, 30000);
 }
 export function voiceSilenceReached(now: number, lastSpeech: number, inputStarted: boolean, listeningSince: number) {
-  return inputStarted ? now - lastSpeech >= 5000 : now - Math.max(listeningSince, lastSpeech) >= 45000;
+  return inputStarted ? now - lastSpeech >= 60000 : now - Math.max(listeningSince, lastSpeech) >= 90000;
 }

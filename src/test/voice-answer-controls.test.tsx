@@ -40,4 +40,15 @@ describe('Candidate dictation',()=>{
     act(()=>recognition?.onresult?.({resultIndex:0,results:[{isFinal:true,0:{transcript:'Second part.'}}]}));
     expect(screen.getByRole('textbox')).toHaveValue('First part. Second part.');
   });
+  it('stays listening across a 20-second thinking pause without requiring a resume tap',()=>{
+    vi.useFakeTimers();
+    Object.defineProperty(window,'SpeechRecognition',{configurable:true,value:MockRecognition});
+    render(<Harness/>);fireEvent.click(screen.getByRole('button',{name:'Speak your answer'}));
+    act(()=>recognition?.onresult?.({resultIndex:0,results:[{isFinal:true,0:{transcript:'I led the migration'}}]}));
+    act(()=>{vi.advanceTimersByTime(20000);});
+    expect(recognition?.stop).not.toHaveBeenCalled();
+    expect(screen.getByRole('button',{name:'Stop speaking'})).toBeEnabled();
+    act(()=>recognition?.onresult?.({resultIndex:0,results:[{isFinal:true,0:{transcript:'I led the migration across three services.'}}]}));
+    expect(screen.getByRole('textbox')).toHaveValue('I led the migration across three services.');
+  });
 });
