@@ -5,6 +5,10 @@ export type InterviewMode = z.infer<typeof interviewModeSchema>;
 export const QUESTION_COUNT = 5;
 export const generatedQuestionsSchema = z.object({ questions: z.array(z.object({ question: z.string().min(20), technology: z.string().min(1), kind: z.enum(['technical','design','project']), source_requirement: z.string(), resume_evidence: z.string() })).length(QUESTION_COUNT) });
 export type GeneratedQuestion = z.infer<typeof generatedQuestionsSchema>['questions'][number];
+export function buildInterviewPromptInput(mode: InterviewMode, title: string, jobText: string, resumeText: string) {
+ if (mode === 'role') return `SESSION TITLE: ${title}\nJOB DESCRIPTION:\n${jobText}`;
+ return `SESSION TITLE: ${title}\nJOB POST:\n${jobText}\nRESUME:\n${resumeText}`;
+}
 export function gapQuestionSources(analysis: Analysis, resume: string) {
  const gaps = analysis.requirements.filter(r => r.status === 'Buried' || r.status === 'Missing');
  const covered = analysis.requirements.filter(r => r.status === 'Covered' && matchResumeQuote(r.resume_evidence, resume) !== null);
@@ -21,7 +25,7 @@ export function validateInterviewQuestions(questions: GeneratedQuestion[], mode:
  return questions.map((q,i) => {
   const term = normLower(q.technology);
   const qText = normLower(q.question);
-  if (!term || !allowedText.includes(term) || !qText.includes(term) || /tell me about yourself/i.test(q.question)) throw new Error('A question was not specific to your documents. Please retry.');
+  if (!term || !allowedText.includes(term) || !qText.includes(term) || /tell me about yourself/i.test(q.question)) throw new Error(mode==='role' ? 'A question was not specific to the job description. Please retry.' : 'A question was not specific to your documents. Please retry.');
   const source = sources[i];
   if (mode==='gap' && (!source || q.source_requirement !== source.requirement)) throw new Error('The gap questions did not match your report. Please retry.');
   let verifiedEvidence = '';

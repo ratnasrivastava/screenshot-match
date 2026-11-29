@@ -68,7 +68,7 @@ export function TailorResumeSection({
         </div>
         <Button size="lg" disabled={busy} onClick={() => void generate()}>
           {busy ? <LoaderCircle className="animate-spin" /> : tailored ? <RotateCcw /> : <Sparkles />}
-          {busy ? 'Tailoring your resume…' : originalDocument?.format === 'pdf' ? 'Convert PDF to DOCX & tailor' : tailored ? 'Regenerate tailored resume' : 'Tailor resume'}
+          {busy ? 'Tailoring your resume…' : tailored ? 'Regenerate tailored resume' : 'Tailor Resume'}
         </Button>
       </div>
       {error && <p role="alert" className="form-error">{error}</p>}
