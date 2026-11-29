@@ -50,3 +50,7 @@
 - [x] Verify Role interview uses the same answer, feedback, history and retry experience as Gap and Resume; parameterized tests cover all three modes and Role was exercised in the signed-in app.
 - [x] Add private uploaded-resume viewing from saved sessions; signed-in DOCX rendering and original download checked.
 - [x] Apply the uploaded Raw Form editorial/brutalist design reference across the app and verify mobile/desktop flows; no horizontal overflow or browser page errors observed.
+
+## Email and Google access
+- [x] Keep email signup/login, Google and forgot password; enable immediate access for new email signups without email confirmation or an added two-factor step.
+- [x] Real email signup reached sessions immediately; logout and password login succeeded without a second factor. Forgot-password page opened; 12 focused tests passed including Google handoff/session verification. Google remains enabled; external Google consent and reset email delivery were not exercised.
