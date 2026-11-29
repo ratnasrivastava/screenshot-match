@@ -21,3 +21,13 @@
 - [x] Type/Speak controls, permission explanation, silence pause/resume and typing fallback.
 - [x] Save voice input metadata and retain STAR feedback; 27 tests pass. Signed-in simulated live events verified edited answer/raw transcript storage, real STAR feedback, restoration, mobile layout and permission-denied chat fallback; isolated sessions removed.
 - [ ] Real audible live voice end-to-end verification: sandbox WebRTC remained in ICE checking and the service closed at the initial heartbeat deadline. Hosted microphone/playback and published verification remain blocked by the test environment and absence of a published app.
+
+## General job seekers, resume tailoring & interview improvements
+- [x] Remove "Coming later" labels and generalize copy, metadata, samples, and AI prompts for all job seekers.
+- [x] Speed up "Go to my sessions" navigation and session list loading.
+- [x] Add interactive follow-up questions on Missing and Buried gap items and save responses.
+- [x] Add "Tailor resume" option at the bottom of the gap report using Missing/Buried answers.
+- [x] Add "Want to practice before interview?" section with highlighted interview mode buttons.
+- [x] Save interview answers and feedback in history; reopen completed interviews with an editable answer box.
+- [x] Move voice control to an in-box mic icon (candidate speaks only, no AI reading questions) and expand text feedback to what's right, what's wrong, and how to respond better.
+- [x] Fix Resume interview quote verification error.

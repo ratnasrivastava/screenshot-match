@@ -1,23 +1,42 @@
-import { Mic, Keyboard, Square, Play } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Mic, Square } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { useLiveVoice } from '@/hooks/use-live-voice';
 import { supabase } from '@/integrations/supabase/client';
 import { appendVoiceTranscript } from '@/lib/voice-answer';
 
-export function VoiceAnswerControls({questionId, disabled, answer, onAnswer, onMetadata}: {
-  questionId: string; disabled: boolean; answer: string;
+type BrowserSpeechRecognition = {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onresult: ((event: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+function getSpeechRecognitionCtor(): (new () => BrowserSpeechRecognition) | null {
+  if (typeof window === 'undefined') return null;
+  const w = window as unknown as { SpeechRecognition?: new () => BrowserSpeechRecognition; webkitSpeechRecognition?: new () => BrowserSpeechRecognition };
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+
+export function VoiceAnswerControls({id, questionId, disabled, answer, onAnswer, onMetadata}: {
+  id: string; questionId: string; disabled: boolean; answer: string;
   onAnswer: (answer: string) => void;
   onMetadata: (type: 'chat' | 'voice', transcript: string) => void;
 }) {
-  const [option, setOption] = useState<'chat' | 'voice'>('chat');
+  const [listening, setListening] = useState(false);
   const [message, setMessage] = useState('');
-  const [paused, setPaused] = useState(false);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
   const transcript = useRef('');
   const segment = useRef('');
   const baseAnswer = useRef('');
   const lastGeneratedAnswer = useRef(answer);
   const accepting = useRef(false);
+
   const call = useLiveVoice({
     getStartData: async () => {
       const {data} = await supabase.auth.getSession();
@@ -32,45 +51,128 @@ export function VoiceAnswerControls({questionId, disabled, answer, onAnswer, onM
         lastGeneratedAnswer.current = `${baseAnswer.current}${baseAnswer.current ? '\n' : ''}${segment.current}`.slice(0,30000);
         onAnswer(lastGeneratedAnswer.current);
       }
-      if (event.type === 'app.silence') {setPaused(true);setMessage('Voice paused after silence. Your answer is still editable.');}
+      if (event.type === 'app.silence') {setListening(false);setMessage('Voice paused after silence. Tap the mic to continue or keep typing.');}
       if (['app.error','gateway.error','app.greeting.error'].includes(event.type)) {
-        accepting.current=false;
-        setOption('chat');setMessage('Voice is unavailable or microphone permission was denied. You can keep typing your answer.');
+        accepting.current=false;setListening(false);
+        setMessage('Microphone unavailable or permission denied. You can type your answer.');
         call.stop();
-        // Preserve recorded provenance even when continuing by typing.
         onMetadata(transcript.current ? 'voice' : 'chat', transcript.current);
       }
     },
   });
-  useEffect(() => {if(disabled) {accepting.current=false;call.stop();}}, [disabled, call.stop]);
+
+  const stopAll = useCallback(() => {
+    accepting.current = false;
+    setListening(false);
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch { /* ignore */ }
+      recognitionRef.current = null;
+    }
+    call.stop();
+  }, [call]);
+
+  useEffect(() => { if (disabled) stopAll(); }, [disabled, stopAll]);
+  useEffect(() => () => stopAll(), [stopAll]);
   useEffect(() => {
     if (accepting.current && answer !== lastGeneratedAnswer.current) {
-      accepting.current=false;call.stop();setPaused(true);
+      stopAll();
       setMessage('Voice paused while you edit your answer.');
     }
-  }, [answer, call.stop]);
-  const active = call.status === 'connecting' || call.status === 'connected';
-  function selectType() {accepting.current=false;call.stop();setOption('chat');setMessage('');transcript.current='';segment.current='';onMetadata('chat','');}
-  function start() {
+  }, [answer, stopAll]);
+
+  const active = listening || call.status === 'connecting' || call.status === 'connected';
+
+  function toggleVoice() {
+    if (active) { stopAll(); return; }
     baseAnswer.current = answer;
-    lastGeneratedAnswer.current=answer;accepting.current=true;
+    lastGeneratedAnswer.current = answer;
+    accepting.current = true;
     segment.current = '';
-    setPaused(false);setMessage('');setOption('voice');call.start();
+    setMessage('');
+    const Ctor = getSpeechRecognitionCtor();
+    if (Ctor) {
+      try {
+        const rec = new Ctor();
+        rec.continuous = true;
+        rec.interimResults = true;
+        rec.lang = 'en-US';
+        rec.onresult = (event) => {
+          if (!accepting.current) return;
+          let finalText = '';
+          let interimText = '';
+          for (let i = 0; i < event.results.length; i++) {
+            const res = event.results[i];
+            if (!res) continue;
+            const piece = res[0]?.transcript ?? '';
+            if (res.isFinal) finalText += piece;
+            else interimText += piece;
+          }
+          const combined = `${finalText}${interimText}`.trim();
+          if (!combined) return;
+          segment.current = combined;
+          const fullTranscript = transcript.current ? `${transcript.current} ${finalText}`.trim() : combined;
+          if (finalText.trim()) transcript.current = fullTranscript;
+          onMetadata('voice', fullTranscript || combined);
+          lastGeneratedAnswer.current = `${baseAnswer.current}${baseAnswer.current ? ' ' : ''}${combined}`.slice(0, 30000);
+          onAnswer(lastGeneratedAnswer.current);
+        };
+        rec.onerror = (event) => {
+          accepting.current = false;
+          setListening(false);
+          recognitionRef.current = null;
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            setMessage('Microphone permission was denied. You can type your answer instead.');
+          } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+            setMessage('Voice input stopped. Tap the mic to retry or type your answer.');
+          }
+        };
+        rec.onend = () => {
+          accepting.current = false;
+          setListening(false);
+          recognitionRef.current = null;
+        };
+        recognitionRef.current = rec;
+        setListening(true);
+        rec.start();
+        return;
+      } catch {
+        recognitionRef.current = null;
+        setListening(false);
+      }
+    }
+    call.start();
   }
-  return <div className="my-4 space-y-3">
-    <div className="flex flex-wrap gap-2" role="group" aria-label="Answer options">
-      <Button type="button" variant={option==='chat'?'default':'outline'} aria-pressed={option==='chat'} disabled={disabled} onClick={selectType}><Keyboard/>Type</Button>
-      <Button type="button" variant={option==='voice'?'default':'outline'} aria-pressed={option==='voice'} disabled={disabled} onClick={()=>{setOption('voice');setMessage('');}}><Mic/>Speak</Button>
-    </div>
-    {option==='voice'&&<>
-      <p className="text-sm text-muted-foreground">Allow microphone access to transcribe your answer. Your question will be read aloud. You can edit the text before submitting.</p>
-      <div className="flex flex-wrap items-center gap-3">
-        {active?<Button type="button" variant="outline" onClick={()=>{call.stop();setPaused(true);}}><Square/>Stop</Button>:<Button type="button" variant="outline" disabled={disabled||call.status==='stopping'} onClick={start}><Mic/>{paused||call.hasConnected?'Tap to resume':'Allow microphone & start'}</Button>}
-        <span role="status" className="text-sm text-muted-foreground">{call.status==='connecting'?'Connecting…':call.status==='connected'?'Listening':call.status==='stopping'?'Stopping…':''}</span>
-        {call.playbackBlocked&&<Button type="button" variant="outline" onClick={call.resumePlayback}><Play/>Play question</Button>}
+
+  return (
+    <div className="answer-box-container">
+      <div className="answer-box-wrap">
+        <Textarea
+          id={id}
+          value={answer}
+          disabled={disabled}
+          maxLength={30000}
+          onChange={e => onAnswer(e.target.value)}
+          placeholder="Type your answer or tap the microphone icon to speak…"
+          className="interview-answer"
+        />
+        <div className="answer-box-controls">
+          {active && <span role="status" className="answer-listening-status">Listening…</span>}
+          <Button
+            type="button"
+            size="icon"
+            variant={active ? 'destructive' : 'secondary'}
+            className="answer-mic-btn"
+            disabled={disabled || call.status === 'stopping'}
+            aria-label={active ? 'Stop speaking' : 'Speak your answer'}
+            title={active ? 'Stop speaking' : 'Speak your answer'}
+            onClick={toggleVoice}
+          >
+            {active ? <Square /> : <Mic />}
+          </Button>
+        </div>
       </div>
-    </>}
-    <audio ref={call.audioRef} controls className={option==='voice'?'w-full max-w-sm':'hidden'} aria-label="Spoken interview question"/>
-    {message&&<p role="status" className="text-sm text-muted-foreground">{message}</p>}
-  </div>;
+      <audio ref={call.audioRef} muted className="hidden" aria-hidden="true" />
+      {message && <p role="status" className="text-sm text-muted-foreground mt-2">{message}</p>}
+    </div>
+  );
 }

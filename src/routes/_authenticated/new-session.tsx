@@ -8,7 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { canAnalyze, sampleResume, sampleJob } from '@/lib/coach';
 import { analyzeSession } from '@/lib/sessions.functions';
 import { pageHead } from '@/lib/seo';
-export const Route = createFileRoute('/_authenticated/new-session')({ head: () => pageHead('New session','Compare your Android resume with a specific job post.'), component: NewSession });
+export const Route = createFileRoute('/_authenticated/new-session')({ head: () => pageHead('New session','Compare your resume with a specific job post.'), component: NewSession });
 function NewSession() {
  const [resume,setResume] = useState(''); const [job,setJob] = useState(''); const [busy,setBusy] = useState(false); const [error,setError] = useState(''); const analyze = useServerFn(analyzeSession); const navigate = useNavigate(); const qc = useQueryClient();
  async function submit() { setBusy(true);setError(''); try { const result = await analyze({data:{resume,job}}); await qc.invalidateQueries({queryKey:['sessions']}); await navigate({to:'/sessions/$id',params:{id:result.id}}); } catch(e) { setError(e instanceof Error ? e.message : 'The gap report could not be created. Please try again.'); } finally {setBusy(false);} }

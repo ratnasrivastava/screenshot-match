@@ -5,6 +5,9 @@ const feedback: StarFeedback = {
  Task:{status:'Weak',why:'The goal lacks an explicit constraint.'},
  Action:{status:'Clear',why:'The answer describes the personal implementation.'},
  Result:{status:'Missing',why:'No measured outcome is provided.'},
+ whats_right:'You clearly explained the caching implementation you owned.',
+ whats_wrong:'You did not quantify the outcome or state the initial constraints.',
+ how_to_improve:'Start by stating the performance constraint, then close with the measurable impact.',
  vague_claims:[{phrase:'much faster',detail_question:'How much faster, compared with what baseline?'}],score:6,
 };
 describe('STAR feedback rules',()=>{
